@@ -2,7 +2,7 @@
 ## Title: Serina's Vibecoded Raidframe Enhancements
 ## Notes: Enhances the default raid and party frames with extra options and functionality.
 ## Author: Serina
-## Version: 1.0.0
-## SavedVariables: SVRE_Settings
+## Version: 1.0.1
+## SavedVariables: SVREOptionsDB
 
 SerinasVibecodedRaidframeEnhancements.lua

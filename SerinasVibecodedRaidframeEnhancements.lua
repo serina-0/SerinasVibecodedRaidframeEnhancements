@@ -26,7 +26,7 @@ StaticPopupDialogs["SVRE_RELOAD_PROMPT"] = {
 }
 
 -- Initialize saved variables
-RaidFrameOptionsDB = RaidFrameOptionsDB or {}
+SVREOptionsDB = SVREOptionsDB or {}
 
 -- Reuse table to prevent memory churn
 local activeAuras = {}
@@ -84,7 +84,7 @@ end
 local function InitDB()
     local defaults = GetDefaults()
     for k, v in pairs(defaults) do
-        if RaidFrameOptionsDB[k] == nil then RaidFrameOptionsDB[k] = v end
+        if SVREOptionsDB[k] == nil then SVREOptionsDB[k] = v end
     end
 end
 
@@ -124,7 +124,7 @@ local function SetupAura(frame, size, isBuff, index, unitFrame)
     end
 
     if frame.cooldown then
-        local db = RaidFrameOptionsDB
+        local db = SVREOptionsDB
         local shouldDisableSwipe = (isBuff and db.disableBuffSwipe) or (not isBuff and db.disableDebuffSwipe)
         
         frame.cooldown:SetDrawSwipe(not shouldDisableSwipe)
@@ -151,7 +151,7 @@ end
 local function UpdateUnitFrames(unitFrame)
     if not unitFrame or unitFrame:IsForbidden() or not unitFrame:IsShown() then return end
     
-    local db = RaidFrameOptionsDB
+    local db = SVREOptionsDB
     local isRaid = IsInRaid()
 
     if unitFrame.aggroHighlight then 
@@ -217,17 +217,17 @@ end
 -- =====================================================
 
 function SVRE:SwitchLayoutByInstance()
-    if InCombatLockdown() or not RaidFrameOptionsDB.autoSwitchLayout then return end
+    if InCombatLockdown() or not SVREOptionsDB.autoSwitchLayout then return end
     local _, type, _, _, maxPlayers = GetInstanceInfo()
-    local targetLayoutName = RaidFrameOptionsDB.profileMain
+    local targetLayoutName = SVREOptionsDB.profileMain
     
-    if type == "party" then targetLayoutName = RaidFrameOptionsDB.profile5Man
+    if type == "party" then targetLayoutName = SVREOptionsDB.profile5Man
     elseif type == "raid" then
-        if maxPlayers <= 10 then targetLayoutName = RaidFrameOptionsDB.profile10Man
-        elseif maxPlayers <= 25 then targetLayoutName = RaidFrameOptionsDB.profile25Man
-        elseif maxPlayers <= 30 then targetLayoutName = RaidFrameOptionsDB.profile30Man
-        else targetLayoutName = RaidFrameOptionsDB.profile40Man end
-    elseif type == "arena" or type == "pvp" then targetLayoutName = RaidFrameOptionsDB.profilePvP end
+        if maxPlayers <= 10 then targetLayoutName = SVREOptionsDB.profile10Man
+        elseif maxPlayers <= 25 then targetLayoutName = SVREOptionsDB.profile25Man
+        elseif maxPlayers <= 30 then targetLayoutName = SVREOptionsDB.profile30Man
+        else targetLayoutName = SVREOptionsDB.profile40Man end
+    elseif type == "arena" or type == "pvp" then targetLayoutName = SVREOptionsDB.profilePvP end
 
     if targetLayoutName and targetLayoutName ~= "None" and EditModeManagerFrame then
         local layouts = EditModeManagerFrame:GetLayouts()
@@ -265,7 +265,7 @@ function SVRE:CreateGUI()
     local function MakeSlider(parent, key, label, x, y, minV, maxV, isStep, width)
         local s = CreateFrame("Slider", nil, parent, "OptionsSliderTemplate")
         s:SetPoint("TOPLEFT", x, y); s:SetMinMaxValues(minV, maxV); s:SetWidth(width or 220) 
-        local val = RaidFrameOptionsDB[key] or (isStep and 1.0 or 15)
+        local val = SVREOptionsDB[key] or (isStep and 1.0 or 15)
         s:SetValue(val)
         local text = s.Text or _G[s:GetName().."Text"]
         local fmt = isStep and "%.1f" or "%d"
@@ -273,7 +273,7 @@ function SVRE:CreateGUI()
         s:SetValueStep(isStep and 0.1 or 1)
         s:SetScript("OnValueChanged", function(_, v)
             if not isStep then v = math.floor(v) end
-            RaidFrameOptionsDB[key] = v
+            SVREOptionsDB[key] = v
             text:SetText(label..": "..string.format(fmt, v))
             if not InCombatLockdown() then SVRE:RefreshAll() end
         end)
@@ -282,10 +282,10 @@ function SVRE:CreateGUI()
 
     local function MakeCheckBox(parent, key, label, y, requiresReload)
         local cb = CreateFrame("CheckButton", nil, parent, "ChatConfigCheckButtonTemplate")
-        cb:SetPoint("TOPLEFT", 40, y); cb:SetChecked(RaidFrameOptionsDB[key])
+        cb:SetPoint("TOPLEFT", 40, y); cb:SetChecked(SVREOptionsDB[key])
         cb.Text:SetText(label)
         cb:SetScript("OnClick", function(self) 
-            RaidFrameOptionsDB[key] = self:GetChecked()
+            SVREOptionsDB[key] = self:GetChecked()
             if not InCombatLockdown() then SVRE:RefreshAll() end
             if requiresReload then StaticPopup_Show("SVRE_RELOAD_PROMPT") end
         end)
@@ -297,11 +297,11 @@ function SVRE:CreateGUI()
         lbl:SetPoint("TOPLEFT", 40, y); lbl:SetText(label)
         local dd = CreateFrame("DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
         dd:SetPoint("TOPLEFT", 160, y + 8); dd:SetWidth(160)
-        local function UpdateDisplay() dd:SetDefaultText(RaidFrameOptionsDB[key] or "None") end
+        local function UpdateDisplay() dd:SetDefaultText(SVREOptionsDB[key] or "None") end
         dd:SetupMenu(function(dropdown, rootDescription)
             for _, val in ipairs(options) do
                 rootDescription:CreateButton(val, function() 
-                    RaidFrameOptionsDB[key] = val
+                    SVREOptionsDB[key] = val
                     UpdateDisplay(); SVRE:RefreshAll()
                 end)
             end
@@ -365,19 +365,19 @@ function SVRE:CreateGUI()
     colorBtn:SetSize(100, 25); colorBtn:SetPoint("TOPLEFT", 40, -430); colorBtn:SetText("Pick Color")
     
     local hexBox = CreateFrame("EditBox", nil, f.tab3, "InputBoxTemplate")
-    hexBox:SetSize(70, 25); hexBox:SetPoint("LEFT", colorBtn, "RIGHT", 15, 0); hexBox:SetAutoFocus(false); hexBox:SetMaxLetters(6); hexBox:SetText(RaidFrameOptionsDB.barColorHex or "ffffff")
+    hexBox:SetSize(70, 25); hexBox:SetPoint("LEFT", colorBtn, "RIGHT", 15, 0); hexBox:SetAutoFocus(false); hexBox:SetMaxLetters(6); hexBox:SetText(SVREOptionsDB.barColorHex or "ffffff")
 
     local function SyncColor(r, g, b, fromHex)
-        RaidFrameOptionsDB.barColorR, RaidFrameOptionsDB.barColorG, RaidFrameOptionsDB.barColorB = r, g, b
+        SVREOptionsDB.barColorR, SVREOptionsDB.barColorG, SVREOptionsDB.barColorB = r, g, b
         local hex = RGBToHex(r, g, b)
-        RaidFrameOptionsDB.barColorHex = hex
+        SVREOptionsDB.barColorHex = hex
         if not fromHex then hexBox:SetText(hex) end
         SVRE:RefreshAll()
     end
 
     colorBtn:SetScript("OnClick", function()
         ColorPickerFrame:SetupColorPickerAndShow({
-            r = RaidFrameOptionsDB.barColorR, g = RaidFrameOptionsDB.barColorG, b = RaidFrameOptionsDB.barColorB,
+            r = SVREOptionsDB.barColorR, g = SVREOptionsDB.barColorG, b = SVREOptionsDB.barColorB,
             swatchFunc = function() SyncColor(ColorPickerFrame:GetColorRGB()) end,
             cancelFunc = function(old) SyncColor(old.r, old.g, old.b) end
         })
@@ -430,17 +430,21 @@ function SVRE:RefreshAll()
     if CompactPlayerFrame then UpdateUnitFrames(CompactPlayerFrame) end
 end
 
-function SVRE:ToggleGUI()
-    if not SVRE.gui then SVRE:CreateGUI() end
-    if SVRE.gui:IsShown() then SVRE.gui:Hide() else SVRE.gui:Show() end
-end
 
 -- =====================================================
 -- Slash Commands & Init
 -- =====================================================
 
+
 SLASH_SVRE1 = "/svre"
-SlashCmdList["SVRE"] = function() SVRE:ToggleGUI() end
+SlashCmdList["SVRE"] = function()
+    if not SVRE.gui then 
+        SVRE:CreateGUI() 
+        SVRE.gui:Show()
+    else 
+        if SVRE.gui:IsShown() then SVRE.gui:Hide() else SVRE.gui:Show() end 
+    end
+end
 
 local e = CreateFrame("Frame")
 e:RegisterEvent("PLAYER_LOGIN")
@@ -485,7 +489,7 @@ end
 local isColorLocked = false
 local function UpdateFrameColor(frame)
     if isColorLocked or not frame or frame:IsForbidden() or not frame.healthBar then return end
-    local db = RaidFrameOptionsDB
+    local db = SVREOptionsDB
     if not db or not db.enableBarColor then
         isColorLocked = true
         pcall(CompactUnitFrame_UpdateHealthColor, frame)
@@ -514,7 +518,7 @@ hooksecurefunc("CompactUnitFrame_UpdateHealthColor", function(frame) if not isCo
 local function UpdateAbsorbSync(frame)
     if not frame or frame:IsForbidden() or not frame.healthBar then return end
     
-    local db = RaidFrameOptionsDB
+    local db = SVREOptionsDB
     local enabled = db.enableGreyAbsorb
     local anchorPos = db.absorbAnchorPos
     
@@ -595,7 +599,7 @@ function SVRE:CreateMinimapButton()
     btn:RegisterForDrag("LeftButton")
     
     local function UpdatePosition()
-        local angle = RaidFrameOptionsDB.minimapPos or 45
+        local angle = SVREOptionsDB.minimapPos or 45
         btn:SetPoint("TOPLEFT", Minimap, "TOPLEFT", 52 - (80 * math.cos(math.rad(angle))), (80 * math.sin(math.rad(angle))) - 52)
     end
 
@@ -604,7 +608,7 @@ function SVRE:CreateMinimapButton()
         local x_min, y_min = Minimap:GetLeft(), Minimap:GetBottom()
         local scale = Minimap:GetEffectiveScale()
         x, y = (x/scale) - (x_min + 70), (y/scale) - (y_min + 70)
-        RaidFrameOptionsDB.minimapPos = math.deg(math.atan2(y, x))
+        SVREOptionsDB.minimapPos = math.deg(math.atan2(y, x))
         UpdatePosition()
     end) end)
     
